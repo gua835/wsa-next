@@ -8,12 +8,16 @@
 # library and the linear (non-native) YV12 copy are not edited.
 #
 # On the native output path, keep coded dimensions separate from the adaptive
-# allocation limits. Reconfigure the OMX output port without reinitializing the
-# host decoder: it has already consumed the first access unit of the new size.
-# Let the original transport handle its own context reset when it requests one.
-# For the copy into a planar GraphicBuffer, use the
-# mapper's pitches and offsets instead of guessing that chroma rows are half the
-# Y pitch (e.g. at 720 pixels the pitches can be 720 and 368, not 720 and 360).
+# allocation limits. A coded size that still fits the adaptive maximum used to
+# leave the port and the host decoder at the size from configure. The port is
+# reconfigured, and that path calls initDecoder so WSACodecs.dll is opened at
+# the new size. The access unit that reported the change has already been
+# consumed; without the call, a 1280x720 picture stays in the left 720 columns
+# of the new buffer. Let the original transport handle its own context reset
+# when it requests one.
+# For the copy into a planar GraphicBuffer, use the mapper's pitches and
+# offsets. At 720 pixels the component's aligned luma pitch is 736, so half of
+# it is chroma stride 368, while the mapper's chroma pitch is 360.
 #
 # OMX_BUFFERHEADERTYPE keeps nSize = 0x48. The one private allocation grows to
 # 0x60; the constructor zeroes the extra bytes. i386 private fields:
@@ -417,6 +421,20 @@ def assemble(original):
     a.emit("90")                                              # nop
     a.finish()
 
+    # 15 bytes of INT3 between two functions. The reconfigure path returns
+    # through here so the host decoder is opened at the size just stored.
+    a = Patch(data, 0xe061, b"\xcc" * 14, "REOPEN_HOST_DECODER")
+    a.label("REOPEN_HOST_DECODER")
+    a.emit("56")                                              # push esi; component
+    a.rel("e8", "INIT_DECODER")                               # call initDecoder
+    a.emit("83 c4 04")                                        # add esp,4
+    a.rel("e9", "PORT_SETTINGS_RETURN")                       # jmp epilogue
+    a.finish()
+
+    a = Patch(data, 0x1261b, bytes.fromhex("e9c3000000"), "REOPEN_HOST_ON_SIZE")
+    a.rel("e9", "REOPEN_HOST_DECODER")                        # was jmp epilogue
+    a.finish()
+
     a = Patch(data, 0x16e10, bytes.fromhex("6a48"), "HEADER_ALLOCATION")
     a.label("HEADER_ALLOCATION")
     # Give the private buffer metadata room without changing OMX nSize.
@@ -499,6 +517,8 @@ def assemble(original):
     "WIDTH_CODED_VALUE": 0x123bf,
     "GET_CODED_HEIGHT": 0x123e9,
     "ALLOW_RECONFIGURE_ADAPTIVE": 0x1254d,
+    "INIT_DECODER": 0x1acc0,
+    "PORT_SETTINGS_RETURN": 0x126e3,
     "LINEAR_LUMA_HOOK": 0x12aa0,
     "LINEAR_LUMA_RESUME": 0x12aa5,
     "LINEAR_CHROMA_HOOK": 0x12adf,
@@ -528,7 +548,7 @@ def assemble(original):
 
 
 ORIGINAL = "c43d6f97df49594176ed89518bc9c05690446425c9251b2ed8d659f183e77558"
-PATCHED = "d6e89113d3ccfc7915be2d46064698c981c601ad4bb0b78302ef031a430ba36f"
+PATCHED = "84be17ae24dd6d7dfa2f99eff41df83b762c67080b9c3de1ea25440d05d656ae"
 
 
 def patch(path):

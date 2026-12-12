@@ -152,6 +152,10 @@ With Android `15.0.20261207`.
 
 ## Android 15 image
 
+### Unreleased
+
+- **Hardware HEVC size change** - #186. A picture size that arrives after configure opens the host decoder again. `15.0.20261213` reconfigured the OMX port but left `WSACodecs.dll` at the size from configure, so a 1280×720 picture stayed in the left 720 columns of the new buffer.
+
 ### 15.0.20261213 (2026-12-13, x64)
 
 With WSA-Next `0.4.3`. Needs WSA-Next `0.4.1` or newer.
