@@ -156,6 +156,12 @@ With Android `15.0.20261207`.
 
 - **Hardware HEVC size change** - #186. A picture size that arrives after configure opens the host decoder again. On `15.0.20261213` the OMX port moved to 1280×720 while `WSACodecs.dll` kept the 720-wide size from configure: the picture stayed in the left 720 columns, the empty right side came out green, and that copy came out blue.
 
+### 15.0.20261213.2 (2026-12-13, x64)
+
+With WSA-Next `0.4.3`. Needs WSA-Next `0.4.1` or newer.
+
+- **Blockman GO starts** - issue #188. The ARM64 translator no longer aborts while reading the previous native signal action. Its x86_64 restorer is not part of the ARM64 action; the handler and signal mask still pass through the existing conversion. ARM64 images are unchanged.
+
 ### 15.0.20261213 (2026-12-13, x64)
 
 With WSA-Next `0.4.3`. Needs WSA-Next `0.4.1` or newer.
