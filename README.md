@@ -671,11 +671,13 @@ intends, and the network and the shares keep running.
 #### Hardware HEVC on x64
 
 The 32-bit WSA OMX decoder could use the wrong chroma pitch or picture size on some HEVC
-streams (#186, reported and investigated by @gua835). The vendor image now carries a scoped
-patch: native buffers use the allocator's plane layout, and the output port can follow
-the coded size without restarting the decoder and losing the first picture at the new size.
-Packaging checks the supported binaries and preserves the library's SELinux label. ARM64
-does not use this OMX service.
+streams (#186, reported and investigated by @gua835). The vendor image carries a scoped
+patch: native buffers use the allocator's plane layout, and a coded size that arrives
+after configure reopens the host decoder at that size. `15.0.20261213` changed the OMX
+port only. `WSACodecs.dll` kept writing the size from configure, so a 1280×720 picture
+occupied the left 720 columns, the empty right side came out green, and the copy came
+out blue. Packaging checks the supported binaries and preserves the library's SELinux
+label. ARM64 does not use this OMX service.
 
 ### Keys and mouse in games (keymapper)
 
@@ -1194,7 +1196,7 @@ android/                      everything that builds the Android images
                               libnativebridge state queries from ARM64 code (#147)
     patch-wsldevicehost.py    WSA's device host no longer ends itself on a virtiofs request it
                               cannot read, which took Android's network down with it
-    patch-libstagefrighthw.py  x64 OMX HEVC: native chroma layout and coded size (#186, #187)
+    patch-libstagefrighthw.py  x64 OMX HEVC: native chroma layout, coded size, host decoder reopened on a size change (#186)
     app_process64_shim.c      the translator's guest app_process64 with FindNamespaceByClassLoader
     collect-play-apps.ps1     take this month's Google apps from a Play-updated installation
     integrate-play-apps.sh    check them and generate vendor/google_apps/play for the image

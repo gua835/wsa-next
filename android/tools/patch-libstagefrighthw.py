@@ -12,8 +12,10 @@
 # leave the port and the host decoder at the size from configure. The port is
 # reconfigured, and that path calls initDecoder so WSACodecs.dll is opened at
 # the new size. The access unit that reported the change has already been
-# consumed; without the call, a 1280x720 picture stays in the left 720 columns
-# of the new buffer. Let the original transport handle its own context reset
+# consumed; without the call, WSACodecs.dll keeps writing the old width into the
+# new buffer. A 1280x720 picture then occupies the left 720 columns, the empty
+# right side is composited green, and the copy of that mismatched buffer comes
+# out blue. Let the original transport handle its own context reset
 # when it requests one.
 # For the copy into a planar GraphicBuffer, use the mapper's pitches and
 # offsets. At 720 pixels the component's aligned luma pitch is 736, so half of
@@ -421,8 +423,9 @@ def assemble(original):
     a.emit("90")                                              # nop
     a.finish()
 
-    # 15 bytes of INT3 between two functions. The reconfigure path returns
-    # through here so the host decoder is opened at the size just stored.
+    # 0xE061..0xE06F is INT3 between two functions, 15 bytes. This stub is 14
+    # and leaves the last 0xCC. The reconfigure path returns through here so
+    # the host decoder is opened at the size just stored.
     a = Patch(data, 0xe061, b"\xcc" * 14, "REOPEN_HOST_DECODER")
     a.label("REOPEN_HOST_DECODER")
     a.emit("56")                                              # push esi; component

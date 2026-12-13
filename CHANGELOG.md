@@ -154,7 +154,7 @@ With Android `15.0.20261207`.
 
 ### Unreleased
 
-- **Hardware HEVC size change** - #186. A picture size that arrives after configure opens the host decoder again. `15.0.20261213` reconfigured the OMX port but left `WSACodecs.dll` at the size from configure, so a 1280×720 picture stayed in the left 720 columns of the new buffer.
+- **Hardware HEVC size change** - #186. A picture size that arrives after configure opens the host decoder again. On `15.0.20261213` the OMX port moved to 1280×720 while `WSACodecs.dll` kept the 720-wide size from configure: the picture stayed in the left 720 columns, the empty right side came out green, and that copy came out blue.
 
 ### 15.0.20261213 (2026-12-13, x64)
 
